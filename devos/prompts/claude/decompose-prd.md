@@ -204,6 +204,12 @@ Required fields (see `devos/AI.md` Ticket Standard):
     <why + your research findings — make ticket self-contained>
   constraints:
     - <tech constraint>
+    # anti-bloat (HOW 층 검약): 구현은 DoD 를 전부 충족하되, 새 dependency·abstraction·config·
+    #   schema field 는 이 ticket 안에서 정당화될 때만 추가. 추가 전 순서대로 검토 —
+    #   ① 플랫폼/native ② 언어 stdlib ③ 이미 설치된 dependency ④ 기존 helper/패턴 (없으면 그제서야 신규).
+    #   ※ DoD 를 줄이는 게 아니다 (그건 scope-reduction-prohibition 위반). DoD 는 그대로 두고
+    #     그것을 충족하는 가장 군더더기 없는 구현을 고르라는 뜻 — WHAT 아니라 HOW 의 검약.
+    #   [pilot] 이 제약 하에 제품 티켓 ≥5 ship 되면 anti-bloat 효과 측정 검토 (os-feedback INBOX: claude1-ponytail).
   dod:
     - <success case: input → expected output>
     - <error case: input → expected error>   # mandatory if success case exists
@@ -286,6 +292,8 @@ Save 직전 자가 검사:
 7. **designer_review 메타데이터 검사** (Step 0.6 산출): plan 본문에 `designer_review:` 블록이 있는지 확인. `status: done` 또는 `status: skipped + reason` 둘 중 하나여야 함. 누락 시 plan approve 거부.
 
 8. **mode 분류 검사** (Step 2.5 산출): 분해 산출 **모든 ticket 에 `mode` 존재**. `mode: production` ticket 은 `user_outcome` / `risk_level` / `work_type` / `policy_class` / `dod` / `files` 필수필드 구비 + `secrets`(또는 `scan-secrets`) & `agent-review` 게이트 존재. 비-production ticket 도 test/review 게이트를 빼지 않음(report-only 동작). 누락 시 ticket 자체 수정.
+
+9. **anti-bloat 검토** (Step 3 constraints anti-bloat 주석 = HOW 검약): 각 ticket 을 훑어 **새 dependency·abstraction·config·schema field** 가 도입됐는지 확인. 도입됐다면 `constraints:` 에 정당화 근거(왜 native/stdlib/기존 helper 로 안 되는지)가 있어야 한다. 근거 없는 신규 추가는 기존 표면으로 대체하거나 근거를 명시. **DoD 는 줄이지 않는다** (그건 #1 금지어 검사 영역). 판정은 기계적 grep 이 아닌 모델 판단 — #2 DOD pair·#6 Type 검사와 동급의 의무 점검이다.
 
 ## Step 4.5: 효과 측정 metric (의무)
 

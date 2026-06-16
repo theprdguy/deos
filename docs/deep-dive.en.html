@@ -81,7 +81,7 @@
     <a href="#ssot">8 · SSOT</a>
     <a href="#hostos">9 · Host-OS</a>
     <a href="#feedback">10 · Feedback loop</a>
-    <a href="#cli">11 · Commands</a>
+    <a href="#cli">11 · Commands &amp; conveniences</a>
     <div class="grp">Engine internals</div>
     <a href="#engine">12 · Engine internals</a>
     <a href="#concurrency">13 · Concurrency</a>
@@ -255,15 +255,35 @@
 </div></section>
 
 <section id="cli"><div class="wrap">
-  <h2><span class="n">11</span>Commands</h2>
+  <h2><span class="n">11</span>Commands &amp; day-to-day conveniences</h2>
   <pre><code>deos open &lt;project&gt;        enter a project session (injects host settings)
+deos overview             cross-project status (todo/doing/blocked) + feedback count
 deos status / queue       state · active tickets
 deos approve / reject     approve or reject a pending plan
 deos dispatch T-XXX       route a ticket to its owner
+deos dispatch-all         work the whole queue, ticket by ticket
 deos pr-check             baseline gates
 deos archive              move done tickets to ARCHIVE.yaml
 deos dashboard            local read-only kanban (127.0.0.1:8787)
+deos cost-report          API usage + cost estimate (--days 30)
 deos feedback "..."       capture OS friction into the inbox</code></pre>
+
+  <p>The safety machinery (§7) is the <em>why</em>. These are the <strong>daily-driver</strong> tools that make running the OS alone — as a solopreneur or a PM — pleasant: see what's happening, let it run unattended, and watch the spend.</p>
+
+  <h3>See everything — the local dashboard</h3>
+  <p><code>deos dashboard</code> serves a build-free, <strong>zero-dependency</strong> board (stdlib <code>http.server</code> — nothing to install) at <code>127.0.0.1:8787</code>, with three views: <strong>Board</strong> (kanban — todo/doing/code_ready/needs_pm/blocked/parked/done, 10s auto-refresh), <strong>Blueprint</strong> (the feature/spec tree + estimated progress), and <strong>Plan</strong> (PRD overview · Features tree · User Flow, sourced from <code>devos/plan.yaml</code>). Glance at status mid-session, or screen-share progress to a stakeholder — without watching the terminal scroll. <code>--port</code> and <code>--no-open</code> override the defaults.</p>
+
+  <h3>Let it run — unattended dispatch</h3>
+  <p><code>deos dispatch-all</code> works the whole queue so there's no "what's next?" decision fatigue. Wrap it to leave it running overnight:</p>
+  <pre><code>caffeinate -s deos dispatch-all                     keep the Mac awake to the end
+echo "caffeinate -s deos dispatch-all" | at 02:00   overnight (shell `at`)</code></pre>
+  <p class="muted">The per-project <strong>singleton lock</strong> (§12) refuses a second concurrent run, so an overnight job and a stray manual dispatch can't collide. There's no built-in cron UI yet — overnight scheduling leans on your shell's <code>at</code> / <code>caffeinate</code>.</p>
+
+  <h3>Watch the spend</h3>
+  <p><code>deos cost-report --days 30</code> aggregates usage across CLAUDE1 / builder / CODEX with a cost estimate — budget sense for an agent-heavy loop in one command. (Full breakdown in §17.)</p>
+
+  <h3>Many projects, one glance</h3>
+  <p><code>deos overview</code> rolls up todo/doing/blocked across every registered project plus the OS-feedback count — "where am I blocked?" without opening each repo. <code>deos status</code> / <code>deos queue</code> do the same for a single project.</p>
 </div></section>
 
 <section id="engine"><div class="wrap">
