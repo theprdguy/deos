@@ -37,6 +37,7 @@ A visual, illustrated walkthrough of the architecture — layers, agents, ticket
 - [Why it's safe — structure, not trust](#why-its-safe--structure-not-trust)
 - [How LLMs read this OS](#how-llms-read-this-os)
 - [Quick start](#quick-start)
+- [Day-to-day conveniences](#day-to-day-conveniences)
 - [The host-OS model — one engine, many projects](#the-host-os-model--one-engine-many-projects)
 - [Repo layout](#repo-layout)
 - [Use just a piece](#use-just-a-piece)
@@ -243,6 +244,54 @@ deos dashboard               # local read-only kanban at http://127.0.0.1:8787
 ```
 
 You need [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview) (required). See the [Requirements & compatibility](#requirements--compatibility) table above for optional tools.
+
+---
+
+## Day-to-day conveniences
+
+The safety machinery (read-only board, modes, b') is the *why*. These are the **daily-driver** tools that make running the OS alone — as a solopreneur or a PM — actually pleasant: see what's happening, let it run unattended, and watch the spend.
+
+### See everything — the local dashboard
+
+```bash
+deos dashboard                          # build-free board at http://127.0.0.1:8787
+deos dashboard --port 8787 --no-open    # pick a port / don't auto-open the browser
+```
+
+A read-only web board with **zero dependencies** (stdlib `http.server` — nothing to build or install). Three views:
+
+- **Board** — kanban columns (todo / doing / code_ready / needs_pm / blocked / parked / done) with ticket cards (id · owner · goal · priority), 10s auto-refresh.
+- **Blueprint** — the feature/spec tree with estimated progress.
+- **Plan** — PRD overview, Features tree, and User Flow tabs, sourced from `devos/plan.yaml`.
+
+Glance at status mid-session, or screen-share progress to a stakeholder — without watching the terminal scroll.
+
+### Let it run — unattended dispatch
+
+```bash
+deos dispatch-all                        # work the whole queue, ticket by ticket
+caffeinate -s deos dispatch-all          # keep the Mac awake until it finishes
+echo "caffeinate -s deos dispatch-all" | at 02:00   # overnight (shell `at`)
+```
+
+Queue the work and walk away — no "what's next?" decision fatigue. A per-project **singleton lock** (`~/.os3/dispatcher.<project>.pid`) prevents two runs from colliding. There's no built-in cron UI yet, so overnight scheduling leans on your shell's `at` / `caffeinate`.
+
+### Watch the spend
+
+```bash
+deos cost-report --days 30               # usage across CLAUDE1 / builder / CODEX + estimate
+```
+
+An agent-heavy loop has a real bill — this keeps budget sense in one command.
+
+### Many projects, one glance
+
+```bash
+deos overview                            # todo / doing / blocked across every project + OS-feedback count
+deos status      # one project, quick summary        deos queue   # its active tickets
+```
+
+Running several products at once? `overview` answers "where am I blocked?" without opening each repo.
 
 ---
 

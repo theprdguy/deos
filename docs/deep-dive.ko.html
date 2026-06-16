@@ -81,7 +81,7 @@
     <a href="#ssot">8 · SSOT</a>
     <a href="#hostos">9 · host-OS</a>
     <a href="#feedback">10 · 피드백 루프</a>
-    <a href="#cli">11 · 명령어</a>
+    <a href="#cli">11 · 명령어 &amp; 편의 기능</a>
     <div class="grp">엔진 내부</div>
     <a href="#engine">12 · 엔진 내부</a>
     <a href="#concurrency">13 · 동시성</a>
@@ -254,15 +254,35 @@
 </div></section>
 
 <section id="cli"><div class="wrap">
-  <h2><span class="n">11</span>명령어</h2>
+  <h2><span class="n">11</span>명령어 &amp; 일상 편의 기능</h2>
   <pre><code>deos open &lt;project&gt;        프로젝트 세션 진입 (호스트 설정 주입)
+deos overview             전 프로젝트 현황 (todo/doing/blocked) + 피드백 카운트
 deos status / queue       상태 · 활성 티켓
 deos approve / reject     플랜 승인·반려
 deos dispatch T-XXX       티켓을 owner로 라우팅
+deos dispatch-all         큐의 모든 todo 티켓을 순차 실행
 deos pr-check             베이스라인 게이트
 deos archive              done 티켓 → ARCHIVE.yaml
 deos dashboard            로컬 읽기전용 칸반 (127.0.0.1:8787)
+deos cost-report          API 사용량 + 비용 추정 (--days 30)
 deos feedback "..."       OS 마찰을 INBOX에 포착</code></pre>
+
+  <p>안전 장치(§7)가 <em>왜</em>라면, 아래는 OS를 혼자 — 솔로프리너나 PM으로 — 돌릴 때 일을 덜어주는 <strong>일상 도구</strong>다: 현황을 보고, 무인으로 돌리고, 비용을 지켜본다.</p>
+
+  <h3>한눈에 본다 — 로컬 대시보드</h3>
+  <p><code>deos dashboard</code> 는 빌드 불필요·<strong>의존성 0</strong>(stdlib <code>http.server</code>)인 보드를 <code>127.0.0.1:8787</code> 에 띄운다. 세 가지 뷰: <strong>Board</strong>(칸반 — todo/doing/code_ready/needs_pm/blocked/parked/done, 10초 자동 새로고침), <strong>Blueprint</strong>(feature/spec 트리 + 추정 진척률), <strong>Plan</strong>(PRD 개요 · Features 트리 · User Flow, <code>devos/plan.yaml</code> 기반). 세션 중 현황을 흘끗 보거나, 터미널 스크롤을 지켜볼 필요 없이 스테이크홀더에게 진척을 화면 공유할 수 있다. <code>--port</code> / <code>--no-open</code> 로 기본값을 바꾼다.</p>
+
+  <h3>알아서 돌린다 — 무인 디스패치</h3>
+  <p><code>deos dispatch-all</code> 은 큐 전체를 처리해 "다음에 뭐 하지?" 결정 피로를 없앤다. 야간에 두고 돌리려면 감싸면 된다:</p>
+  <pre><code>caffeinate -s deos dispatch-all                     맥 슬립 막고 끝까지
+echo "caffeinate -s deos dispatch-all" | at 02:00   야간 예약 (셸 `at`)</code></pre>
+  <p class="muted">프로젝트별 <strong>singleton lock</strong>(§12)이 두 번째 동시 실행을 거부하므로, 야간 작업과 실수로 친 수동 디스패치가 충돌하지 않는다. 아직 내장 cron UI는 없다 — 야간 예약은 셸의 <code>at</code> / <code>caffeinate</code> 에 기댄다.</p>
+
+  <h3>비용을 지켜본다</h3>
+  <p><code>deos cost-report --days 30</code> 은 CLAUDE1 / builder / CODEX 의 사용량을 비용 추정과 함께 집계한다 — 에이전트 헤비 루프의 예산 감각을 한 줄로. (상세는 §17.)</p>
+
+  <h3>여러 프로젝트를 한눈에</h3>
+  <p><code>deos overview</code> 는 등록된 모든 프로젝트의 todo/doing/blocked 와 OS-피드백 카운트를 모아 보여준다 — 레포를 하나씩 열지 않고 "어디가 막혔지?"에 답한다. 단일 프로젝트는 <code>deos status</code> / <code>deos queue</code>.</p>
 </div></section>
 
 <section id="engine"><div class="wrap">
