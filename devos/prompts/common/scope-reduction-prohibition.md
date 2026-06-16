@@ -40,6 +40,23 @@
 
 이 3가지 외엔 무조건 수정.
 
+## WHAT 축소(금지) vs HOW 검약(허용)
+
+이 문서가 막는 것은 **WHAT 의 축소** — DoD/goal/사용자 가치를 줄이거나 미루는 것이다.
+반대로 **HOW 의 검약** — DoD 를 *전부* 충족하면서 더 적은 dependency·abstraction·코드로
+구현하는 것 — 은 위반이 아니라 권장된다 (`decompose-prd.md` Step 3 ticket template 의 anti-bloat 주석).
+
+두 가지를 섞지 않기 위한 규칙:
+
+- **HOW 검약은 위 금지어로 표현하지 않는다.** `minimal/간소화/basic` 같은 WHAT-축소 어휘 대신
+  "native/stdlib/기존 helper 우선", "새 dependency 없이" 처럼 *구현 선택*으로 적는다.
+  → 금지어 grep 게이트는 그대로 강하게 유지된다. **이 절은 게이트를 느슨하게 하지 않는다.**
+- **reviewer 판별식**: DoD 항목 중 **하나라도 미충족/미검증 → scope reduction, BLOCKER.**
+  DoD **전부 충족인데 구현이 단순 → 정상.** "더 단순하다"는 이유만으로 BLOCKER 처리 금지.
+
+근거: ponytail anti-bloat lens 검토 (2026-06-15). ponytail 은 구현(HOW) 검약 규율이고,
+deos 의 Boil-the-Lake/비개발자 보호(WHAT 완전성)와 *층위가 다르므로* 충돌이 아니라 분업이다.
+
 ## 참조
 
 - `devos/AI.md` Ticket Standard

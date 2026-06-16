@@ -57,3 +57,4 @@ server/state/gemini_quota_*.json
 server/state/gemini_quota_*.lock
 server/state/gemini_quota_*.tmp
 /projects/
+.superpowers/

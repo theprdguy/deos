@@ -15,6 +15,11 @@
       <!-- Project tabs rendered by app.js -->
     </div>
     <div id="topbar-actions">
+      <div id="view-toggle" class="view-toggle">
+        <button id="view-board-btn" class="view-btn active" data-view="board">Board</button>
+        <button id="view-blueprint-btn" class="view-btn" data-view="blueprint">Blueprint</button>
+        <button id="view-plan-btn" class="view-btn" data-view="plan">Plan</button>
+      </div>
       <button id="refresh-btn" class="btn" title="Refresh board">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 8A6 6 0 1 1 8 2a6 6 0 0 1 4.243 1.757L14 2v4h-4l1.586-1.586"/>
@@ -42,6 +47,88 @@
       </div>
     </div>
 
+    <!-- Progress blueprint -->
+    <div id="blueprint-area" class="hidden">
+      <div id="blueprint">
+        <!-- Blueprint rendered by app.js -->
+      </div>
+    </div>
+
+    <!-- Planning viewer -->
+    <div id="plan-area" class="hidden">
+      <!-- Plan sub-tabs -->
+      <div id="plan-subtabs" class="plan-subtabs" role="tablist" aria-label="Plan sections">
+        <button id="plan-tab-prd" class="plan-tab active" data-tab="prd" role="tab" aria-selected="true">PRD</button>
+        <button id="plan-tab-features" class="plan-tab" data-tab="features" role="tab" aria-selected="false">Features</button>
+        <button id="plan-tab-flow" class="plan-tab" data-tab="flow" role="tab" aria-selected="false">User Flow</button>
+      </div>
+      <!-- Warnings banner (shown when warnings[] non-empty) -->
+      <div id="plan-warnings" class="plan-warnings hidden"></div>
+      <!-- PRD tab content -->
+      <div id="plan-prd" class="plan-tab-content">
+        <!-- Rendered by app.js -->
+      </div>
+      <!-- Features segment bar (shown only when Features subtab is active) -->
+      <div id="features-segment-bar" class="features-segment-bar hidden">
+        <span class="features-header-title">Features</span>
+        <div id="features-subtabs" class="features-segment" role="tablist" aria-label="Features view">
+          <button id="feat-tab-tree" class="feat-seg-btn active" data-ftab="tree" role="tab" aria-selected="true">트리</button>
+          <button id="feat-tab-dir" class="feat-seg-btn" data-ftab="directory" role="tab" aria-selected="false">목록</button>
+        </div>
+      </div>
+      <!-- Features tab content -->
+      <div id="plan-features" class="plan-tab-content hidden">
+        <div id="feat-tree" class="feat-tab-content">
+          <!-- Tree rendered by app.js -->
+        </div>
+        <div id="feat-dir" class="feat-tab-content hidden">
+          <!-- 2-panel directory -->
+          <div id="dir-list" class="dir-list">
+            <!-- Hierarchy list rendered by app.js -->
+          </div>
+          <div id="dir-detail" class="dir-detail">
+            <!-- Node detail rendered by app.js (reuses detail-panel styles) -->
+            <div id="dir-detail-body" class="dir-detail-body">
+              <div class="plan-empty-hint">목록에서 항목을 선택하면 상세 내용이 표시됩니다.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- User Flow tab content -->
+      <div id="plan-flow" class="plan-tab-content hidden">
+        <!-- Flow selector (shown when flows >= 2) -->
+        <div id="flow-selector-bar" class="flow-selector-bar hidden">
+          <label class="flow-selector-label" for="flow-select">플로우</label>
+          <select id="flow-select" class="flow-select"></select>
+        </div>
+        <!-- Cytoscape canvas container (position:relative for overlays) -->
+        <div id="flow-canvas" class="flow-canvas">
+          <!-- Swimlane label/divider overlay -->
+          <div id="flow-swimlane-overlay" class="flow-swimlane-overlay"></div>
+          <!-- Node type legend (canvas top-right) -->
+          <div id="flow-legend" class="flow-legend hidden">
+            <span class="flow-legend-item"><span class="flow-legend-dot legend-start"></span>시작</span>
+            <span class="flow-legend-item"><span class="flow-legend-dot legend-section"></span>섹션 최상위 페이지</span>
+            <span class="flow-legend-item"><span class="flow-legend-dot legend-page"></span>페이지</span>
+            <span class="flow-legend-item"><span class="flow-legend-dot legend-action"></span>행동</span>
+            <div class="flow-legend-arrow">
+              <span class="flow-legend-arrow-line">
+                <svg viewBox="0 0 28 10" fill="none">
+                  <line x1="0" y1="5" x2="22" y2="5" stroke="#9ca3af" stroke-width="1.5"/>
+                  <polyline points="18,2 24,5 18,8" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              유저가 이동하는 흐름
+            </div>
+          </div>
+        </div>
+        <!-- Node detail popover -->
+        <div id="flow-node-popover" class="flow-node-popover hidden"></div>
+        <!-- Empty/error state -->
+        <div id="flow-empty" class="plan-empty-hint hidden"></div>
+      </div>
+    </div>
+
     <!-- Ticket detail panel (hidden until a card is selected) -->
     <div id="detail-panel" class="hidden">
       <div class="detail-header">
@@ -55,6 +142,9 @@
 
   </div>
 </div>
+<!-- Cytoscape.js + dagre layout (CDN, no build step) -->
+<script src="https://unpkg.com/cytoscape@3.30.4/dist/cytoscape.min.js"></script>
+<script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

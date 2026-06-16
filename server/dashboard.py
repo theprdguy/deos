@@ -10,7 +10,9 @@ from urllib.parse import unquote, urlsplit
 
 from server.dashboard_data import (
     list_dashboard_projects,
+    load_project_blueprint,
     load_project_board,
+    load_project_plan,
     load_ticket_detail,
 )
 
@@ -54,6 +56,12 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         if len(segments) == 4 and segments[:2] == ["api", "projects"] and segments[3] == "tickets":
             self._serve_project_board(segments[2])
             return
+        if len(segments) == 4 and segments[:2] == ["api", "projects"] and segments[3] == "blueprint":
+            self._serve_project_blueprint(segments[2])
+            return
+        if len(segments) == 4 and segments[:2] == ["api", "projects"] and segments[3] == "plan":
+            self._serve_project_plan(segments[2])
+            return
         if len(segments) == 5 and segments[:2] == ["api", "projects"] and segments[3] == "tickets":
             self._serve_ticket_detail(segments[2], segments[4])
             return
@@ -84,6 +92,24 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "unknown project"})
             return
         self._send_json(200, board)
+
+    def _serve_project_blueprint(self, project_name: str) -> None:
+        blueprint = load_project_blueprint(self.host_root, project_name)
+        if blueprint is None:
+            self._send_json(404, {"error": "unknown project"})
+            return
+        self._send_json(200, blueprint)
+
+    def _serve_project_plan(self, project_name: str) -> None:
+        try:
+            plan = load_project_plan(self.host_root, project_name)
+        except Exception as exc:
+            self._send_json(500, {"error": str(exc) or exc.__class__.__name__})
+            return
+        if plan is None:
+            self._send_json(404, {"error": "unknown project"})
+            return
+        self._send_json(200, plan)
 
     def _serve_ticket_detail(self, project_name: str, ticket_id: str) -> None:
         if not self._project_exists(project_name):

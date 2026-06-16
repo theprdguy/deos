@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from server.dashboard import BIND_HOST, create_server, make_handler
+from server.projects_registry import register_project
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +44,10 @@ def _write_queue(root: Path, tickets: list[dict]) -> None:
 
 def _write_archive(root: Path, tickets: list[dict]) -> None:
     _write_yaml(root / "devos" / "tasks" / "ARCHIVE.yaml", {"version": "3.0", "tickets": tickets})
+
+
+def _write_plan(root: Path, data: dict) -> None:
+    _write_yaml(root / "devos" / "plan.yaml", data)
 
 
 @pytest.fixture
@@ -212,3 +217,122 @@ def test_dashboard_cli_help_lists_port_and_no_open() -> None:
     assert result.returncode == 0
     assert "--port" in result.stdout
     assert "--no-open" in result.stdout
+
+
+def test_get_project_blueprint_returns_tree_shape(host_root: Path) -> None:
+    status, content_type, data = _get_json(host_root, "/api/projects/dev-os/blueprint")
+
+    assert status == 200
+    assert content_type.startswith("application/json")
+    assert data["name"] == "dev-os"
+    assert data["ok"] is True
+    assert set(data) == {"name", "ok", "error", "total", "done", "waves"}
+    assert isinstance(data["waves"], list)
+    assert data["waves"][-1]["wave"] == "cross-cutting"
+
+
+def test_get_blueprint_unknown_project_returns_json_404(host_root: Path) -> None:
+    status, content_type, data = _get_json(host_root, "/api/projects/NOPE/blueprint")
+
+    assert status == 404
+    assert content_type.startswith("application/json")
+    assert data == {"error": "unknown project"}
+
+
+def test_get_project_plan_returns_registered_project_plan(host_root: Path) -> None:
+    basket = host_root / "projects" / "basket"
+    register_project(host_root, "basket", "projects/basket")
+    _write_plan(
+        basket,
+        {
+            "project": "basket",
+            "prd": {"overview": "Basket planning overview"},
+            "features": [
+                {
+                    "id": "REQ-1",
+                    "title": "Capture",
+                    "priority": "high",
+                    "status": "in_progress",
+                }
+            ],
+            "flows": [
+                {
+                    "id": "FLOW-capture",
+                    "name": "Capture",
+                    "nodes": [
+                        {"id": "start", "type": "start", "label": "Start"},
+                    ],
+                    "edges": [],
+                }
+            ],
+        },
+    )
+
+    status, content_type, data = _get_json(host_root, "/api/projects/basket/plan")
+
+    assert status == 200
+    assert content_type.startswith("application/json")
+    assert data["exists"] is True
+    assert data["project"] == "basket"
+    assert data["prd"]["overview"] == "Basket planning overview"
+    assert data["features"][0]["id"] == "REQ-1"
+    assert data["features"][0]["children"] == []
+    assert data["flows"][0]["nodes"][0] == {"id": "start", "type": "start", "label": "Start"}
+    assert data["warnings"] == []
+
+
+def test_get_project_plan_unknown_project_returns_json_404(host_root: Path) -> None:
+    status, content_type, data = _get_json(host_root, "/api/projects/NOPE/plan")
+
+    assert status == 404
+    assert content_type.startswith("application/json")
+    assert data == {"error": "unknown project"}
+
+
+def test_get_project_plan_flow_node_without_section_omits_section_key(host_root: Path) -> None:
+    """P2-d: a flow node with no section field in YAML must not expose a 'section' key in JSON."""
+    basket = host_root / "projects" / "basket"
+    register_project(host_root, "basket", "projects/basket")
+    _write_plan(
+        basket,
+        {
+            "project": "basket",
+            "flows": [
+                {
+                    "id": "FLOW-simple",
+                    "name": "Simple",
+                    "nodes": [
+                        # No 'section' key — must be absent from JSON response
+                        {"id": "s1", "type": "start", "label": "Start"},
+                        {"id": "p1", "type": "page", "label": "Page"},
+                    ],
+                    "edges": [{"from": "s1", "to": "p1"}],
+                }
+            ],
+        },
+    )
+
+    status, content_type, data = _get_json(host_root, "/api/projects/basket/plan")
+
+    assert status == 200
+    flow_nodes = data["flows"][0]["nodes"]
+    assert len(flow_nodes) == 2
+    for node in flow_nodes:
+        assert "section" not in node, (
+            f"node {node['id']!r}: 'section' key must be absent when not set in YAML, got {node!r}"
+        )
+
+
+def test_get_project_plan_malformed_yaml_returns_json_500(host_root: Path) -> None:
+    basket = host_root / "projects" / "basket"
+    register_project(host_root, "basket", "projects/basket")
+    path = basket / "devos" / "plan.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("project: [\n", encoding="utf-8")
+
+    status, content_type, data = _get_json(host_root, "/api/projects/basket/plan")
+
+    assert status == 500
+    assert content_type.startswith("application/json")
+    assert set(data) == {"error"}
+    assert "while parsing" in data["error"]
